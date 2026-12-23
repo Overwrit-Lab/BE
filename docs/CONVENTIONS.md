@@ -74,7 +74,8 @@ git switch -c "feat/#3/글-발행"
 
 ### 2.5 커밋
 
-- **제목 한 줄만** 쓴다. 본문은 쓰지 않는다. 예: `글 발행 규칙 추가`
+- **제목 한 줄만** 쓴다. 본문은 쓰지 않는다. 형식: `<type>: <제목>`. 예: `feat: 글 발행 규칙 추가`
+- `<type>` 은 2.2절의 유형을 소문자로 쓴다(`feat`, `fix`, `refactor`, `docs`, `chore`, `hotfix`). 커밋 내용에 맞춰 고르며, 브랜치 유형과 달라도 된다.
 - **`Co-Authored-By` 줄을 넣지 않는다.** AI 도구가 기본으로 붙이는 경우에도 지운다.
 
 ### 2.6 PR
@@ -303,9 +304,9 @@ GitHub Actions를 쓴다(`.github/workflows/ci.yml`). `dev`·`main` 으로 가�
 
 ## 11. 처음 한 번 할 일
 
-- [ ] `main` 에 첫 커밋을 올리고 `dev` 를 만들어 기본 브랜치로 지정
+- [x] `main` 에 첫 커밋을 올리고 `dev` 를 만들어 기본 브랜치로 지정
 - [x] 2.2절의 라벨 생성
 - [x] Spring Boot 뼈대, `Dockerfile`, Compose 파일, `.gitattributes`, `.env.example`
 - [x] `ci.yml` 추가
-- [ ] 브랜치 보호 규칙 설정(9절)
+- [x] 브랜치 보호 규칙 설정(9절)
 - [x] README에 실행 절차를 쓰고 이 문서를 링크
