@@ -1,0 +1,67 @@
+name: "🚨 핫픽스"
+description: "운영 장애를 긴급 수정합니다. (main에서 분기, main으로 PR)"
+title: "[HOTFIX] "
+labels: ["hotfix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > 제목은 `[HOTFIX]` 뒤에 이어서 쓰고, 담당자를 지정해주세요.
+        > 🌳 브랜치명은 이슈를 만든 뒤 `hotfix/#이슈번호/이슈제목` 으로 만듭니다.
+
+  - type: textarea
+    id: overview
+    attributes:
+      label: "📢 개요"
+      description: "운영에서 어떤 장애가 났고 영향이 어느 정도인지 설명해주세요."
+    validations:
+      required: true
+
+  - type: textarea
+    id: cause
+    attributes:
+      label: "🔍 재현·원인"
+      description: "재현 방법과 기대한 결과, 실제 결과를 적어주세요. 원인을 알면 함께 적어주세요."
+      placeholder: |
+        1. 
+        2. 
+
+        기대한 결과:
+        실제 결과:
+        원인:
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: "🚀 수정범위"
+      description: "장애를 멈추는 데 필요한 최소한의 수정만 적어주세요."
+      value: |
+        - 
+
+        범위 외:
+        - 
+    validations:
+      required: true
+
+  - type: textarea
+    id: tasks
+    attributes:
+      label: "✅ 체크리스트"
+      description: "완료 기준이 되는 작업 목록을 작성해주세요."
+      value: |
+        - [ ] 재현 테스트 추가
+        - [ ] main → dev로 되돌려 합치기
+        - [ ] 이 이슈 직접 닫기
+    validations:
+      required: true
+
+  - type: input
+    id: related
+    attributes:
+      label: "🔗 연관 이슈"
+      description: "상위 이슈나 FE 저장소의 이슈가 있으면 적어주세요."
+      placeholder: "#1, Overwrit-Lab/FE#12"
+    validations:
+      required: false

@@ -30,7 +30,7 @@ main  (배포·운영)  <-  dev  (개발기·검증)  <-  feat/, fix/, refactor/
 | 작업 브랜치 | 작은 기능 하나 | - | 머지 후 삭제 |
 
 - `main` 과 `dev` 에 직접 커밋하지 않는다. 저장소를 만들 때의 첫 커밋만 예외다.
-- **GitHub 기본 브랜치는 `dev` 로 둔다.** `close #번호` 는 기본 브랜치에 머지될 때만 이슈를 닫는다.
+- **GitHub 기본 브랜치는 `dev` 로 둔다.** `Resolves #번호` 는 기본 브랜치에 머지될 때만 이슈를 닫는다.
 - `dev` → `main` 은 squash하지 않는다. squash하면 두 브랜치의 이력이 갈라져 다음 배포 PR에서 충돌이 나기 쉽다.
 - 작업 브랜치는 하루 이틀 안에 머지할 크기로 나눈다.
 
@@ -58,6 +58,7 @@ main  (배포·운영)  <-  dev  (개발기·검증)  <-  feat/, fix/, refactor/
 | DOCS | 개요 / 작성범위 / 체크리스트 |
 | CHORE | 개요 / 작업범위 / 체크리스트 |
 
+- GitHub에서 유형별 템플릿(`.github/ISSUE_TEMPLATE/`)을 고르면 제목 머리말, 라벨, 섹션이 채워진다. `gh` 로 만들 때도 같은 섹션을 쓴다.
 - 범위 섹션에는 포함하지 않는 것도 `범위 외:` 로 적는다.
 - FE와 BE가 함께 바뀌는 기능은 저장소마다 이슈를 만들고, `Overwrit-Lab/FE#12` 처럼 서로 링크한다.
 
@@ -80,22 +81,8 @@ git switch -c "feat/#3/글-발행"
 
 - 제목: `[<TYPE>] <이슈제목>`. 연결된 이슈와 같은 라벨을 달고 담당자를 지정한다.
 - CI가 통과해야 머지한다.
-
-```markdown
-## 개요
-close #<이슈번호>
-<무엇을 왜 바꿨는지>
-
-## 구현내용
-- <주요 변경>
-
-## 체크리스트
-- [ ] <이슈 체크리스트 항목과 대응>
-- [ ] Docker 테스트 통과 (5절)
-- [ ] API가 바뀌었으면 상대 저장소 이슈 링크
-- [ ] 화면이 바뀌었으면 스크린샷 첨부
-- [ ] 관련 docs 갱신
-```
+- 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 양식을 쓴다: 요약 / 상세 설명 / PR 유형 / PR 체크리스트 / 기타.
+- 연관 이슈는 `Resolves #<이슈번호>` 로 적는다. RELEASE PR은 이 줄을 지우고 포함된 PR을 적는다.
 
 ```bash
 gh pr create --title "[FEAT] 글 발행" --body-file pr.md --base dev --assignee @me --label feature
