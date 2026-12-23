@@ -7,11 +7,11 @@ internal class JsonField(
     private val value: Any?,
     private val path: String,
 ) {
-    fun reject(reason: String): Nothing = throw InvalidPostContentException(path, reason)
+    fun reject(reason: String): Nothing = throw InvalidPostException(path, reason)
 
     fun string(): String {
         val text = value as? String ?: reject("문자열이어야 합니다")
-        if ('\u0000' in text || !Charsets.UTF_8.newEncoder().canEncode(text)) reject("저장할 수 없는 문자가 있습니다")
+        if (!isStorable(text)) reject("저장할 수 없는 문자가 있습니다")
         return text
     }
 

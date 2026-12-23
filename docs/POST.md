@@ -76,50 +76,18 @@ TDD로 만들 대상이다.
 |---|---|---|
 | 제목, 주소 | 200자 | 도메인, DB |
 | 요약 | 300자 | 도메인, DB |
-| 태그 | 10개, 하나에 30자 | 도메인 |
+| 태그 | 10개, 하나에 1~30자. 겹치거나 공백뿐인 태그는 거부 | 도메인 |
 | 본문 | JSON 1MB, 블록 중첩 50단계 | 도메인 |
 
-숫자는 시작값이다. 써 보고 바꾼다.
+숫자는 시작값이다. 써 보고 바꾼다. 제목과 태그의 제한을 줄이면 이미 저장된 글을 열지 못할 수 있으므로, 기존 글을 먼저 확인한다.
 
 ## 4. 테이블
 
-PostgreSQL 18.7에서 제약과 조회 계획을 확인한 초안이다. 마이그레이션 파일을 만들면 그 파일이 원본이 되므로, 아래 SQL은 지우고 파일을 링크한다.
+`posts` 의 원본은 [마이그레이션 파일](../src/main/resources/db/migration/V202612231500__create_posts.sql)이다.
+
+아래는 아직 만들지 않은 인덱스와 테이블이고, PostgreSQL 18.7에서 제약과 조회 계획을 확인했다. 쓰는 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
 
 ```sql
-CREATE TABLE posts (
-    id                     uuid        NOT NULL,
-    author_id              uuid        NOT NULL,
-    kind                   text        NOT NULL,
-    origin                 text        NOT NULL,
-    status                 text        NOT NULL,
-    slug                   text,
-    title                  text        NOT NULL,
-    content                jsonb       NOT NULL,
-    content_schema_version integer     NOT NULL,
-    tags                   text[]      NOT NULL,
-    ai_usage               text,
-    version                bigint      NOT NULL,
-    created_at             timestamptz NOT NULL,
-    updated_at             timestamptz NOT NULL,
-    edited_at              timestamptz NOT NULL,
-    first_published_at     timestamptz,
-    deleted_at             timestamptz,
-    CONSTRAINT pk_posts PRIMARY KEY (id),
-    CONSTRAINT uq_posts_author_id_slug UNIQUE (author_id, slug),
-    CONSTRAINT ck_posts_kind CHECK (kind IN ('DEV', 'PAPER')),
-    CONSTRAINT ck_posts_origin CHECK (origin IN ('WRITTEN', 'IMPORTED')),
-    CONSTRAINT ck_posts_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'PRIVATE')),
-    CONSTRAINT ck_posts_ai_usage CHECK (ai_usage IN ('NONE', 'ASSISTED', 'DRAFTED', 'GENERATED')),
-    CONSTRAINT ck_posts_title CHECK (char_length(title) <= 200),
-    CONSTRAINT ck_posts_slug CHECK (char_length(slug) BETWEEN 1 AND 200),
-    CONSTRAINT ck_posts_content CHECK (jsonb_typeof(content) = 'array'),
-    CONSTRAINT ck_posts_published CHECK (
-        (status = 'DRAFT') = (slug IS NULL)
-        AND (status = 'DRAFT') = (first_published_at IS NULL)
-    ),
-    CONSTRAINT ck_posts_deleted CHECK (deleted_at IS NULL OR status <> 'PUBLISHED')
-);
-
 CREATE INDEX ix_posts_author_id_edited_at ON posts (author_id, edited_at DESC);
 CREATE INDEX ix_posts_author_id_first_published_at ON posts (author_id, first_published_at DESC)
     WHERE status = 'PUBLISHED';
@@ -182,7 +150,7 @@ CREATE TABLE post_publications (
 | `GET /api/v1/members/{memberId}/posts/{slug}` | 공개 글 읽기 | 누구나 |
 
 - 블로그 주소(`@아이디`)가 생기면 공개 조회의 `{memberId}` 를 블로그 주소로 바꾼다. 배포하기 전에 바꾸므로 호환성 문제는 없다.
-- 로그인을 만들기 전에는 고정된 시험용 회원 ID를 쓴다. 이 상태로 배포하지 않는다.
+- 로그인을 만들기 전에는 환경 변수 `FIXED_MEMBER_ID` 의 회원으로 모든 요청을 처리한다. 값이 없으면 앱이 뜨지 않는다. 이 상태로 배포하지 않는다.
 
 ## 6. 만드는 순서
 

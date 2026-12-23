@@ -7,6 +7,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?.env.example을 .env로 복사하세요}
+      FIXED_MEMBER_ID: ${FIXED_MEMBER_ID:?.env.example의 새 항목을 .env에 추가하세요}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
     ports:
       - "${API_PORT:-8080}:8080"

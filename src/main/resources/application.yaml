@@ -24,6 +24,10 @@ management:
       exposure:
         include: health
 
+overwrit:
+  # 로그인을 만들기 전에만 쓴다. 기본값을 두지 않아 설정이 없으면 앱이 뜨지 않는다.
+  fixed-member-id: ${FIXED_MEMBER_ID}
+
 springdoc:
   api-docs:
     enabled: ${API_DOCS_ENABLED:false}

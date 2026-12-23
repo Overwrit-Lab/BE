@@ -22,7 +22,7 @@ class PostContentTest {
     @Test
     fun `모르는 스키마 버전은 거부한다`() {
         assertThatThrownBy { PostContent.of(2, emptyList<Any>()) }
-            .isInstanceOf(InvalidPostContentException::class.java)
+            .isInstanceOf(InvalidPostException::class.java)
             .hasMessageContaining("schemaVersion")
     }
 
@@ -144,7 +144,7 @@ class PostContentTest {
         """{"id":"a","type":"paperCard","props":{"title":"","authors":"","url":"$url","license":""},"children":[]}"""
 
     private fun assertRejected(blocks: String) =
-        assertThatThrownBy { contentOf(blocks) }.isInstanceOf(InvalidPostContentException::class.java)
+        assertThatThrownBy { contentOf(blocks) }.isInstanceOf(InvalidPostException::class.java)
 
     private fun contentOf(blocks: String) =
         PostContent.of(PostContent.SCHEMA_VERSION, parse("""{"blocks":[$blocks]}""")["blocks"] as List<*>)

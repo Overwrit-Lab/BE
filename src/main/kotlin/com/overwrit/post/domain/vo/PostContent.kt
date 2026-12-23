@@ -10,25 +10,27 @@ class PostContent private constructor(
         const val MAX_BYTES = 1024 * 1024
         const val MAX_DEPTH = 50
 
+        val EMPTY = PostContent(SCHEMA_VERSION, emptyList<Any>())
+
         /** [blocks] 는 JSON을 Map, List, String, Number, Boolean, null 로 읽은 값이다. */
         fun of(
             schemaVersion: Int,
             blocks: List<*>,
         ): PostContent {
             if (schemaVersion != SCHEMA_VERSION) {
-                throw InvalidPostContentException("schemaVersion", "지원하지 않는 버전입니다")
+                throw InvalidPostException("schemaVersion", "지원하지 않는 버전입니다")
             }
             validateBlocks(JsonField(blocks, "blocks"))
             if (jsonSize(blocks) > MAX_BYTES) {
-                throw InvalidPostContentException("blocks", "본문이 너무 큽니다")
+                throw InvalidPostException("blocks", "본문이 너무 큽니다")
             }
             return PostContent(schemaVersion, blocks)
         }
+
+        /** 이미 저장된 본문. 규칙이 바뀌어도 예전 글을 열 수 있게 다시 검증하지 않는다. */
+        fun restore(
+            schemaVersion: Int,
+            blocks: List<*>,
+        ) = PostContent(schemaVersion, blocks)
     }
 }
-
-/** 본문 내용은 메시지에 넣지 않는다. 로그에 초안이 남지 않게 한다. */
-class InvalidPostContentException(
-    path: String,
-    reason: String,
-) : RuntimeException("$path: $reason")
