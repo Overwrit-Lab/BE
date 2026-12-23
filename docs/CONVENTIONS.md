@@ -257,7 +257,7 @@ docker compose -p overwrit-be-test -f compose.yaml -f compose.test.yaml down -v
 - `dev` 에 머지된 마이그레이션 파일은 고치지 않고 새 파일을 추가한다.
 - 파일 이름은 `V<yyyyMMddHHmm>__<설명>.sql` 로 써서 브랜치끼리 번호가 겹치지 않게 한다. 머지 전에 `dev` 의 마지막 파일보다 뒤인지 확인한다.
 - 컬럼 삭제·이름 변경은 한 번에 하지 않는다. 추가 → 코드 이전 → 삭제로 배포를 나눈다.
-- 테이블과 컬럼은 snake_case, 시각은 `timestamptz` 를 쓴다.
+- 이름, 타입, 제약, 삭제 규칙은 [DB 규칙](DB.md)을 따른다. 테이블을 추가하면 그 문서의 전체 테이블 표도 고친다.
 
 ## 8. 테스트
 
