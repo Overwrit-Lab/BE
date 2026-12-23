@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - name: 린트와 테스트
+        run: docker compose -p overwrit-be-test -f compose.yaml -f compose.test.yaml run --build --rm test
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - name: 이미지 빌드와 기동
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: 상태 확인
+        run: curl --fail --silent --show-error http://localhost:8080/actuator/health
+      - name: 실패 로그
+        if: failure()
+        run: docker compose logs
+
+  branch:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: main으로 오는 PR의 출발 브랜치 확인
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            case "$HEAD_REF" in
+              dev | hotfix/*) exit 0 ;;
+            esac
+          fi
+          echo "::error::main에는 이 저장소의 dev 또는 hotfix/* 브랜치만 머지할 수 있습니다."
+          exit 1

@@ -1,0 +1,20 @@
+# compose.yaml에 덧붙여 쓴다. 실행 명령은 README에 있다.
+services:
+  test:
+    build:
+      context: .
+      target: build
+    command: ["sh", "./gradlew", "--no-daemon", "check"]
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 테스트 DB는 메모리에만 두고 남기지 않는다.
+  postgres:
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql

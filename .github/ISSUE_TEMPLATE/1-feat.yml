@@ -1,0 +1,51 @@
+name: "✨ 기능 추가"
+description: "새 기능을 만듭니다. (dev로 PR)"
+title: "[FEAT] "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > 제목은 `[FEAT]` 뒤에 이어서 쓰고, 담당자를 지정해주세요.
+        > 🌳 브랜치명은 이슈를 만든 뒤 `feat/#이슈번호/이슈제목` 으로 만듭니다.
+
+  - type: textarea
+    id: overview
+    attributes:
+      label: "📢 개요"
+      description: "무엇을, 왜 만드는지 간단히 설명해주세요."
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: "🚀 구현범위"
+      description: "구현할 내용을 적고, 이번에 하지 않는 것은 '범위 외'에 적어주세요."
+      value: |
+        - 
+
+        범위 외:
+        - 
+    validations:
+      required: true
+
+  - type: textarea
+    id: tasks
+    attributes:
+      label: "✅ 체크리스트"
+      description: "완료 기준이 되는 작업 목록을 작성해주세요."
+      value: |
+        - [ ] 
+        - [ ] 핵심 규칙 테스트 작성
+    validations:
+      required: true
+
+  - type: input
+    id: related
+    attributes:
+      label: "🔗 연관 이슈"
+      description: "상위 이슈나 FE 저장소의 이슈가 있으면 적어주세요."
+      placeholder: "#1, Overwrit-Lab/FE#12"
+    validations:
+      required: false
