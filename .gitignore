@@ -1,0 +1,17 @@
+# AI 도구
+.omc/
+.ruff_cache/
+
+# 시크릿
+.env*
+!.env.example
+
+# 빌드
+.gradle/
+.kotlin/
+build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
