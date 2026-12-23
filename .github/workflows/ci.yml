@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [dev, main]
+    # edited: PR 대상을 main으로 바꿨을 때도 branch 검사를 다시 돌린다.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [dev, main]
 
@@ -10,7 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # PR은 이전 실행을 취소하고, 푸시는 커밋마다 끝까지 돌린다.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

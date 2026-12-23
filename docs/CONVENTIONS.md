@@ -303,9 +303,9 @@ GitHub Actions를 쓴다(`.github/workflows/ci.yml`). `dev`·`main` 으로 가�
 
 ## 11. 처음 한 번 할 일
 
-- [ ] `main` 에 첫 커밋을 올리고 `dev` 를 만들어 기본 브랜치로 지정
+- [x] `main` 에 첫 커밋을 올리고 `dev` 를 만들어 기본 브랜치로 지정
 - [x] 2.2절의 라벨 생성
 - [x] Spring Boot 뼈대, `Dockerfile`, Compose 파일, `.gitattributes`, `.env.example`
 - [x] `ci.yml` 추가
-- [ ] 브랜치 보호 규칙 설정(9절)
+- [x] 브랜치 보호 규칙 설정(9절)
 - [x] README에 실행 절차를 쓰고 이 문서를 링크
