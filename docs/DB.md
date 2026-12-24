@@ -67,15 +67,16 @@ PostgreSQL 18 기준이다. 마이그레이션 파일을 다루는 방법은 [�
 
 ## 7. 전체 테이블
 
-**상세 설계는 도메인을 만들 때 한다.** 아래에서 글 말고는 이름과 관계만 잡아 둔 초안이다.
+**상세 설계는 도메인을 만들 때 한다.** '초안'은 이름과 관계만 잡아 둔 것이다.
 
 | 도메인 | 테이블 | 담는 것 | 상태 |
 |---|---|---|---|
 | `post` | `posts` | 필자가 편집 중인 글과 상태 | [설계함](POST.md) |
 | `post` | `post_publications` | 독자에게 보이는 공개본 | [설계함](POST.md) |
-| `member` | `members` | 회원 | 초안 |
-| `member` | `member_identities` | 로그인 수단 | 초안 |
-| `blog` | `blogs` | 블로그 주소, 테마. 회원마다 하나 | 초안 |
+| `member` | `members` | 회원 | [설계함](MEMBER.md) |
+| `member` | `member_identities` | 로그인 수단 | [설계함](MEMBER.md) |
+| `member` | `spring_session`, `spring_session_attributes` | 로그인 세션. 이름과 모양은 Spring Session이 정한 대로 쓴다 | [설계함](MEMBER.md) |
+| `blog` | `blogs` | 블로그 주소, 제목, 소개. 회원마다 하나 | [설계함](MEMBER.md) |
 | `blog` | `series`, `series_posts` | 시리즈와 글 순서 | 초안 |
 | `authorship` | `writing_records` | 작성 과정 요약 수치 | 초안 |
 | `authorship` | `certificates` | 인증한 시점의 본문 사본과 시각 | 초안 |
@@ -85,7 +86,7 @@ erDiagram
     posts ||--o| post_publications : "공개본 (외래 키)"
     members ||..o{ posts : "author_id"
     members ||--o{ member_identities : ""
-    members ||..|| blogs : "member_id"
+    members ||..o| blogs : "member_id"
     blogs ||--o{ series : ""
     series ||--o{ series_posts : ""
     posts ||..o{ series_posts : "post_id"
