@@ -21,6 +21,12 @@ class TitleAndTagsTest {
         assertInvalid { Tags(listOf("가".repeat(31))) }
     }
 
+    @Test
+    fun `같아 보이는 태그는 하나로 맞춘다`() {
+        assertThat(Tags.of(listOf(" Kotlin ", "\u1100\u1161")).values).containsExactly("Kotlin", "가")
+        assertInvalid { Tags.of(listOf("kotlin", "kotlin ")) }
+    }
+
     private fun assertInvalid(create: () -> Any) {
         assertThatThrownBy { create() }.isInstanceOf(InvalidPostException::class.java)
     }

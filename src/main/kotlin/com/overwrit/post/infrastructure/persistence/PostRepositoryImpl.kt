@@ -16,13 +16,34 @@ import com.overwrit.post.domain.vo.Title
 import org.hibernate.exception.ConstraintViolationException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.OptimisticLockingFailureException
+import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 import tools.jackson.databind.json.JsonMapper
+import java.time.Instant
 import java.util.UUID
 
-interface PostJpaRepository : JpaRepository<PostJpaEntity, UUID>
+interface PostJpaRepository : JpaRepository<PostJpaEntity, UUID> {
+    @Query(
+        """
+        select post.id as id, post.status as status, post.kind as kind, post.title as title, post.tags as tags,
+          post.createdAt as createdAt, post.editedAt as editedAt,
+          post.slug as slug, post.firstPublishedAt as firstPublishedAt,
+          publication.summary as summary, publication.publishedAt as publishedAt
+        from PostJpaEntity post left join PostPublicationJpaEntity publication on publication.postId = post.id
+        where post.authorId = :authorId and (post.editedAt, post.id) < (:editedAt, :id)
+        order by post.editedAt desc, post.id desc
+        """,
+    )
+    fun findMine(
+        authorId: UUID,
+        editedAt: Instant,
+        id: UUID,
+        limit: Limit,
+    ): List<MyPostRow>
+}
 
 @Repository
 class PostRepositoryImpl(
