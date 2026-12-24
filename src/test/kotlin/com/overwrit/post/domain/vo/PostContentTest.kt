@@ -85,6 +85,21 @@ class PostContentTest {
         assertThat(contentOf(image(url)).blocks).hasSize(1)
     }
 
+    @Test
+    fun `발행할 때는 본문이 있고 주소가 비었거나 웹 주소여야 한다`() {
+        fun publish(blocks: String) = contentOf(blocks).requirePublishable()
+
+        for (url in listOf("", "https://example.com/a", "HTTP://example.com", "mailto:a@example.com")) {
+            publish(image(url))
+        }
+        for (url in listOf("example.com/repo", "localhost:3000/a", "//example.com", "https://", "h ttps://a.com")) {
+            assertThatThrownBy { publish(quote(paperCard(url))) }
+                .isInstanceOf(InvalidPostException::class.java)
+                .hasMessageStartingWith("blocks[0].children[0].props.url")
+        }
+        assertThatThrownBy { publish("") }.isInstanceOf(InvalidPostException::class.java)
+    }
+
     @ParameterizedTest
     @ValueSource(
         strings = [
@@ -136,6 +151,8 @@ class PostContentTest {
 
     private fun heading(level: String) =
         """{"id":"h","type":"heading","props":{"level":$level},"content":[],"children":[]}"""
+
+    private fun quote(child: String) = """{"id":"q","type":"quote","props":{},"content":[],"children":[$child]}"""
 
     private fun image(url: String) =
         """{"id":"a","type":"image","props":{"url":"$url","name":"","caption":""},"children":[]}"""

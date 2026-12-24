@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # 제약 오류의 설명에는 행의 값이 들어 있다. 초안이 로그에 남지 않게 끈다.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:

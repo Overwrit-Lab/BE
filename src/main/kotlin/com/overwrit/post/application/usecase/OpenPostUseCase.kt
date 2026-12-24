@@ -22,6 +22,8 @@ class OpenPostUseCase(
     ): PostResponse {
         val post = posts.find(PostId(postId)) ?: throw PostNotFoundException()
         post.requireAuthor(MemberId(memberId))
-        return post.toResponse()
+        // 글을 읽은 직후에 첫 발행이 끝날 수 있다. 읽은 글이 초안이면 공개본을 찾지 않는다.
+        val publication = post.slug?.let { posts.findPublication(post.id) }
+        return post.toResponse(publication)
     }
 }

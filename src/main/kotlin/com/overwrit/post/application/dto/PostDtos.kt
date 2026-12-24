@@ -3,6 +3,7 @@ package com.overwrit.post.application.dto
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.overwrit.post.domain.entity.Post
 import com.overwrit.post.domain.entity.PostDraft
+import com.overwrit.post.domain.entity.PostPublication
 import com.overwrit.post.domain.vo.AiUsage
 import com.overwrit.post.domain.vo.PostContent
 import com.overwrit.post.domain.vo.PostKind
@@ -48,6 +49,15 @@ data class PostResponse(
     val aiUsage: AiUsage?,
     val createdAt: Instant,
     val editedAt: Instant,
+    /** 한 번도 발행하지 않았으면 null. publishedAt이 editedAt보다 이르면 발행하지 않은 수정이 있다. */
+    val publication: PostPublicationDto?,
+)
+
+data class PostPublicationDto(
+    val slug: String,
+    val summary: String,
+    val firstPublishedAt: Instant,
+    val publishedAt: Instant,
 )
 
 /** 자동 저장이 잦으므로 본문을 돌려보내지 않는다. */
@@ -57,10 +67,44 @@ data class SavePostResponse(
     val editedAt: Instant,
 )
 
+data class PublishPostRequest(
+    /** 글을 열거나 저장했을 때 받은 버전 */
+    val version: Long,
+    /** 첫 발행에는 꼭 있어야 한다. 그 뒤로는 바꿀 수 없으므로 보내지 않아도 된다. */
+    val slug: String?,
+    val summary: String,
+)
+
+data class PublishPostResponse(
+    /** 다음에 저장할 때 보낼 버전 */
+    val version: Long,
+    val slug: String,
+    val firstPublishedAt: Instant,
+    val publishedAt: Instant,
+)
+
+data class UnpublishPostResponse(
+    /** 다음에 저장할 때 보낼 버전 */
+    val version: Long,
+)
+
+/** 독자에게 보이는 글 */
+data class PublicPostResponse(
+    val slug: String,
+    val kind: PostKind,
+    val title: String,
+    val summary: String,
+    val content: PostContentDto,
+    val tags: List<String>,
+    val aiUsage: AiUsage,
+    val firstPublishedAt: Instant,
+    val publishedAt: Instant,
+)
+
 fun SavePostRequest.toDraft() =
     PostDraft(kind, Title(title), PostContent.of(content.schemaVersion, content.blocks), Tags(tags), aiUsage)
 
-fun Post.toResponse() =
+fun Post.toResponse(publication: PostPublication? = null) =
     PostResponse(
         id = id.value,
         status = status,
@@ -73,4 +117,13 @@ fun Post.toResponse() =
         aiUsage = draft.aiUsage,
         createdAt = createdAt,
         editedAt = editedAt,
+        publication =
+            publication?.let {
+                PostPublicationDto(
+                    slug = checkNotNull(slug).value,
+                    summary = it.summary.value,
+                    firstPublishedAt = checkNotNull(firstPublishedAt),
+                    publishedAt = it.publishedAt,
+                )
+            },
     )

@@ -3,11 +3,16 @@ package com.overwrit.post.interfaces.controller
 import com.overwrit.global.CurrentMember
 import com.overwrit.post.application.dto.CreatePostRequest
 import com.overwrit.post.application.dto.PostResponse
+import com.overwrit.post.application.dto.PublishPostRequest
+import com.overwrit.post.application.dto.PublishPostResponse
 import com.overwrit.post.application.dto.SavePostRequest
 import com.overwrit.post.application.dto.SavePostResponse
+import com.overwrit.post.application.dto.UnpublishPostResponse
 import com.overwrit.post.application.usecase.CreatePostUseCase
 import com.overwrit.post.application.usecase.OpenPostUseCase
+import com.overwrit.post.application.usecase.PublishPostUseCase
 import com.overwrit.post.application.usecase.SavePostUseCase
+import com.overwrit.post.application.usecase.UnpublishPostUseCase
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -26,6 +31,8 @@ class PostController(
     private val createPost: CreatePostUseCase,
     private val openPost: OpenPostUseCase,
     private val savePost: SavePostUseCase,
+    private val publishPost: PublishPostUseCase,
+    private val unpublishPost: UnpublishPostUseCase,
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -43,4 +50,15 @@ class PostController(
         @PathVariable postId: UUID,
         @RequestBody request: SavePostRequest,
     ): SavePostResponse = savePost.execute(currentMember.id, postId, request)
+
+    @PostMapping("/{postId}/publish")
+    fun publish(
+        @PathVariable postId: UUID,
+        @RequestBody request: PublishPostRequest,
+    ): PublishPostResponse = publishPost.execute(currentMember.id, postId, request)
+
+    @PostMapping("/{postId}/unpublish")
+    fun unpublish(
+        @PathVariable postId: UUID,
+    ): UnpublishPostResponse = unpublishPost.execute(currentMember.id, postId)
 }

@@ -3,12 +3,18 @@ package com.overwrit.post.infrastructure.persistence
 import com.overwrit.global.MemberId
 import com.overwrit.post.domain.entity.Post
 import com.overwrit.post.domain.entity.PostDraft
+import com.overwrit.post.domain.entity.PostPublication
+import com.overwrit.post.domain.entity.PostSlugTakenException
 import com.overwrit.post.domain.entity.PostVersionConflictException
 import com.overwrit.post.domain.repository.PostRepository
 import com.overwrit.post.domain.vo.PostContent
 import com.overwrit.post.domain.vo.PostId
+import com.overwrit.post.domain.vo.Slug
+import com.overwrit.post.domain.vo.Summary
 import com.overwrit.post.domain.vo.Tags
 import com.overwrit.post.domain.vo.Title
+import org.hibernate.exception.ConstraintViolationException
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.repository.findByIdOrNull
@@ -21,6 +27,7 @@ interface PostJpaRepository : JpaRepository<PostJpaEntity, UUID>
 @Repository
 class PostRepositoryImpl(
     private val rows: PostJpaRepository,
+    private val publications: PostPublicationJpaRepository,
     private val json: JsonMapper,
 ) : PostRepository {
     override fun find(id: PostId): Post? = rows.findByIdOrNull(id.value)?.toDomain()
@@ -32,11 +39,27 @@ class PostRepositoryImpl(
             rows.saveAndFlush(row).toDomain()
         } catch (_: OptimisticLockingFailureException) {
             throw PostVersionConflictException()
+        } catch (exception: DataIntegrityViolationException) {
+            val constraint = (exception.cause as? ConstraintViolationException)?.constraintName
+            throw if (constraint == "uq_posts_author_id_slug") PostSlugTakenException() else exception
         }
     }
 
+    override fun publish(
+        post: Post,
+        publication: PostPublication,
+    ): Post {
+        val saved = save(post)
+        publications.save(publication.toRow(post.id))
+        return saved
+    }
+
+    override fun findPublication(id: PostId): PostPublication? = publications.findByIdOrNull(id.value)?.toDomain()
+
     private fun PostJpaEntity.update(post: Post) {
         status = post.status
+        slug = post.slug?.value
+        firstPublishedAt = post.firstPublishedAt
         kind = post.draft.kind
         title = post.draft.title.value
         content = json.writeValueAsString(post.draft.content.blocks)
@@ -54,6 +77,8 @@ class PostRepositoryImpl(
             origin = origin,
             createdAt = createdAt,
             status = status,
+            slug = slug?.value,
+            firstPublishedAt = firstPublishedAt,
             kind = draft.kind,
             title = draft.title.value,
             content = json.writeValueAsString(draft.content.blocks),
@@ -70,11 +95,13 @@ class PostRepositoryImpl(
             authorId = MemberId(authorId),
             origin = origin,
             status = status,
+            slug = slug?.let(Slug::of),
+            firstPublishedAt = firstPublishedAt,
             draft =
                 PostDraft(
                     kind = kind,
                     title = Title(title),
-                    content = PostContent.restore(contentSchemaVersion, json.readValue(content, List::class.java)),
+                    content = restoreContent(contentSchemaVersion, content),
                     tags = Tags(tags),
                     aiUsage = aiUsage,
                 ),
@@ -83,4 +110,33 @@ class PostRepositoryImpl(
             updatedAt = updatedAt,
             editedAt = editedAt,
         )
+
+    private fun PostPublication.toRow(postId: PostId) =
+        PostPublicationJpaEntity(
+            postId = postId.value,
+            kind = kind,
+            title = title.value,
+            summary = summary.value,
+            content = json.writeValueAsString(content.blocks),
+            contentSchemaVersion = content.schemaVersion,
+            tags = tags.values,
+            aiUsage = aiUsage,
+            publishedAt = publishedAt,
+        )
+
+    private fun PostPublicationJpaEntity.toDomain() =
+        PostPublication(
+            kind = kind,
+            title = Title(title),
+            summary = Summary(summary),
+            content = restoreContent(contentSchemaVersion, content),
+            tags = Tags(tags),
+            aiUsage = aiUsage,
+            publishedAt = publishedAt,
+        )
+
+    private fun restoreContent(
+        schemaVersion: Int,
+        blocks: String,
+    ) = PostContent.restore(schemaVersion, json.readValue(blocks, List::class.java))
 }
