@@ -1,4 +1,4 @@
-package com.overwrit.post.domain.vo
+package com.overwrit.global
 
 /** PostgreSQL은 NUL 문자와 짝이 맞지 않는 서로게이트를 저장하지 못한다. */
 internal fun isStorable(text: String) = '\u0000' !in text && Charsets.UTF_8.newEncoder().canEncode(text)

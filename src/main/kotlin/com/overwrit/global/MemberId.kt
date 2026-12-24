@@ -1,4 +1,4 @@
-package com.overwrit.shared
+package com.overwrit.global
 
 import java.util.UUID
 

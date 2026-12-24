@@ -26,6 +26,8 @@ class PostJpaEntity(
     val createdAt: Instant,
     @Enumerated(EnumType.STRING)
     var status: PostStatus,
+    var slug: String?,
+    var firstPublishedAt: Instant?,
     @Enumerated(EnumType.STRING)
     var kind: PostKind,
     var title: String,

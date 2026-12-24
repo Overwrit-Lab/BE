@@ -1,12 +1,12 @@
 package com.overwrit.post.application.usecase
 
+import com.overwrit.global.MemberId
 import com.overwrit.post.application.dto.SavePostRequest
 import com.overwrit.post.application.dto.SavePostResponse
 import com.overwrit.post.application.dto.toDraft
 import com.overwrit.post.domain.entity.PostNotFoundException
 import com.overwrit.post.domain.repository.PostRepository
 import com.overwrit.post.domain.vo.PostId
-import com.overwrit.shared.MemberId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock

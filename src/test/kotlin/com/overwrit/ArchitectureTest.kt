@@ -86,7 +86,7 @@ class ArchitectureTest {
                 item.directDependenciesFromSelf
                     .filter { dependency ->
                         val (context, layer) = locate(dependency.targetClass) ?: return@filter false
-                        layer in INTERNAL_LAYERS && context !in setOf("shared", locate(item)?.first)
+                        layer in INTERNAL_LAYERS && context !in setOf("global", locate(item)?.first)
                     }.forEach { events.add(SimpleConditionEvent.violated(item, it.description)) }
             }
         }

@@ -137,7 +137,7 @@ src/main/kotlin/com/overwrit/
   blog/                내 블로그, 시리즈, 테마
   authorship/          작성 과정 요약, 인증 링크와 본문 사본
   member/              회원
-  shared/              공통 오류 형식, ID 등 정말 함께 쓰는 것만
+  global/              공통 오류 처리, ID 등 모든 도메인이 함께 쓰는 것만
 src/main/resources/db/migration/
 ```
 
@@ -249,6 +249,7 @@ docker compose -p overwrit-be-test -f compose.yaml -f compose.test.yaml down -v
 - 경로는 `/api/v1/` 아래에 두고, 복수 명사를 쓴다(`/api/v1/posts/{postId}`).
 - 도메인 객체를 응답으로 바로 내보내지 않는다. `application/dto` 의 DTO로 바꾼다.
 - 오류는 RFC 9457 Problem Details 형식에 `code` 를 더해 보낸다. `code` 는 대문자 snake_case(`POST_NOT_FOUND`)이고, FE는 `code` 로 분기한다.
+- **오류 응답은 `global` 의 `ApiExceptionHandler` 한 곳에서 만든다.** 도메인마다 처리기를 만들지 않는다. 도메인의 예외는 `DomainException` 을 상속해 종류, `code`, 메시지만 정하고, 그 도메인 안에 둔다.
 - 시각은 UTC 기준 ISO 8601로 주고받는다.
 - 호환되지 않는 변경은 FE 이슈를 먼저 만들고, FE가 옮겨 간 뒤에 옛 필드를 지운다.
 

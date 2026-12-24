@@ -1,6 +1,6 @@
-package com.overwrit.shared.interfaces
+package com.overwrit.global.interfaces
 
-import com.overwrit.shared.DomainException
+import com.overwrit.global.DomainException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -40,7 +40,13 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         statusCode: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any> {
-        val code = if (statusCode.is5xxServerError) "INTERNAL_ERROR" else "INVALID_REQUEST"
+        val code =
+            when {
+                statusCode.is5xxServerError -> "INTERNAL_ERROR"
+                statusCode == HttpStatus.NOT_FOUND -> "NOT_FOUND"
+                statusCode == HttpStatus.METHOD_NOT_ALLOWED -> "METHOD_NOT_ALLOWED"
+                else -> "INVALID_REQUEST"
+            }
         (body as? ProblemDetail)?.setProperty("code", code)
         return super.createResponseEntity(body, headers, statusCode, request)
     }

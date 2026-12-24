@@ -11,7 +11,7 @@
 | `posts` | 필자만 | 자동 저장할 때마다 |
 | `post_publications` | 독자 | 필자가 발행을 누를 때만 |
 
-독자용 조회는 본문과 제목을 `post_publications` 에서만 읽는다. 인증 본문 사본은 이와 별개로 `authorship` 도메인이 보관한다.
+독자용 조회는 글 종류, 제목, 본문 등 **보이는 내용을 모두 `post_publications` 에서만 읽는다.** `posts` 에서는 공개 중인지와 주소, 첫 발행 시각만 본다. 인증 본문 사본은 이와 별개로 `authorship` 도메인이 보관한다.
 
 ## 2. 상태
 
@@ -52,6 +52,8 @@ TDD로 만들 대상이다.
 1. **작성자만** 편집, 발행, 비공개 전환, 삭제, 되살리기를 할 수 있다. 남의 초안과 비공개 글은 없는 글과 똑같이 `POST_NOT_FOUND` 로 답한다.
 2. 발행하려면 제목, 블록 하나 이상, AI 사용 표시, 주소(slug)가 있어야 한다. 본문의 링크와 이미지, 카드 주소는 비었거나 `http`, `https`, `mailto` 여야 한다. 초안은 비어 있거나 쓰다 만 주소가 있어도 저장된다.
 3. 주소는 **첫 발행 때 정하고 그 뒤로 바꾸지 않는다.** 필자마다 겹칠 수 없다. 발행하기 전에 필자가 확인하고 고칠 수 있다.
+   - 글자(한글 포함)와 숫자를 `-` 로 이어 쓴다. 제목으로 주소를 제안하는 일은 FE가 한다.
+   - 같아 보이는 주소가 둘 생기지 않게 소문자와 유니코드 NFC로 맞춰 저장한다. 발행 응답의 `slug` 가 실제 주소다.
 4. 첫 발행 시각은 다시 발행해도 바뀌지 않는다.
 5. 편집본을 저장해도 공개본은 바뀌지 않는다.
 6. 저장할 때 읽었던 `version` 을 함께 보낸다. 그 사이 다른 화면에서 저장했으면 `POST_VERSION_CONFLICT` 로 거부한다.
@@ -83,32 +85,15 @@ TDD로 만들 대상이다.
 
 ## 4. 테이블
 
-`posts` 의 원본은 [마이그레이션 파일](../src/main/resources/db/migration/V202612231500__create_posts.sql)이다.
+원본은 마이그레이션 파일이다: [`posts`](../src/main/resources/db/migration/V202612231500__create_posts.sql), [`post_publications`](../src/main/resources/db/migration/V202612240900__create_post_publications.sql).
 
-아래는 아직 만들지 않은 인덱스와 테이블이고, PostgreSQL 18.7에서 제약과 조회 계획을 확인했다. 쓰는 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
+아래는 아직 만들지 않은 인덱스이고, PostgreSQL 18.7에서 조회 계획을 확인했다. 쓰는 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
 
 ```sql
 CREATE INDEX ix_posts_author_id_edited_at ON posts (author_id, edited_at DESC);
 CREATE INDEX ix_posts_author_id_first_published_at ON posts (author_id, first_published_at DESC)
     WHERE status = 'PUBLISHED';
 CREATE INDEX ix_posts_deleted_at ON posts (deleted_at) WHERE deleted_at IS NOT NULL;
-
-CREATE TABLE post_publications (
-    post_id                uuid        NOT NULL,
-    title                  text        NOT NULL,
-    summary                text        NOT NULL,
-    content                jsonb       NOT NULL,
-    content_schema_version integer     NOT NULL,
-    tags                   text[]      NOT NULL,
-    ai_usage               text        NOT NULL,
-    published_at           timestamptz NOT NULL,
-    CONSTRAINT pk_post_publications PRIMARY KEY (post_id),
-    CONSTRAINT fk_post_publications_posts FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE CASCADE,
-    CONSTRAINT ck_post_publications_ai_usage CHECK (ai_usage IN ('NONE', 'ASSISTED', 'DRAFTED', 'GENERATED')),
-    CONSTRAINT ck_post_publications_title CHECK (char_length(title) BETWEEN 1 AND 200),
-    CONSTRAINT ck_post_publications_summary CHECK (char_length(summary) <= 300),
-    CONSTRAINT ck_post_publications_content CHECK (jsonb_typeof(content) = 'array')
-);
 ```
 
 `NULL` 의 뜻: `slug` 와 `first_published_at` 은 아직 발행하지 않음, `ai_usage` 는 아직 고르지 않음, `deleted_at` 은 휴지통에 있지 않음.
@@ -149,6 +134,9 @@ CREATE TABLE post_publications (
 | `GET /api/v1/members/{memberId}/posts` | 공개 글 목록 | 누구나 |
 | `GET /api/v1/members/{memberId}/posts/{slug}` | 공개 글 읽기 | 누구나 |
 
+- 발행도 저장처럼 `version` 을 받는다. 필자가 보고 있던 내용과 다른 편집본이 발행되지 않게 하기 위해서다. 발행과 비공개 전환은 `version` 을 올리므로, FE는 응답의 값을 다음 저장에 쓴다.
+- 발행할 때 생기는 오류: 빠지거나 잘못된 내용은 `POST_INVALID`, 이미 쓴 주소는 `POST_SLUG_TAKEN`.
+- 비공개로 돌릴 때 생기는 오류: 공개 중이 아니면 `POST_NOT_PUBLISHED`, 같은 순간에 저장이 겹치면 `POST_VERSION_CONFLICT`. 뒤의 경우 글이 아직 공개 중이므로 FE가 다시 요청한다.
 - 블로그 주소(`@아이디`)가 생기면 공개 조회의 `{memberId}` 를 블로그 주소로 바꾼다. 배포하기 전에 바꾸므로 호환성 문제는 없다.
 - 로그인을 만들기 전에는 환경 변수 `FIXED_MEMBER_ID` 의 회원으로 모든 요청을 처리한다. 값이 없으면 앱이 뜨지 않는다. 이 상태로 배포하지 않는다.
 

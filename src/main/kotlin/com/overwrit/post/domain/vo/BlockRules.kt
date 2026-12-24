@@ -59,6 +59,7 @@ private val STYLES: Map<String, Rule> =
     listOf("bold", "italic", "underline", "strike", "code").associateWith { { field -> field.boolean() } }
 
 private val SCHEME = Regex("^([a-z][a-z0-9+.-]*):", RegexOption.IGNORE_CASE)
+private val WEB_ADDRESS = Regex("^(https?://[^/?#]|mailto:.)", RegexOption.IGNORE_CASE)
 private val DANGEROUS_SCHEMES = setOf("javascript", "vbscript", "data", "blob", "file")
 
 internal fun validateBlocks(blocks: JsonField) {
@@ -143,9 +144,13 @@ private fun table(content: JsonField) {
     )
 }
 
-/** 쓰는 중에도 자동 저장되므로 `localhost:3000` 같은 주소도 받는다. 허용한 주소인지는 발행할 때 확인한다. */
+/** 쓰는 중에도 자동 저장되므로 `localhost:3000` 같은 주소도 받는다. 웹 주소인지는 발행할 때 확인한다. */
 private fun url(field: JsonField) {
     // 브라우저는 주소 안의 공백과 제어 문자를 무시하므로 빼고 본다.
     val scheme = SCHEME.find(field.string().filter { it > ' ' })?.groupValues?.get(1)
     if (scheme?.lowercase() in DANGEROUS_SCHEMES) field.reject("허용하지 않은 주소입니다")
+    val address = field.string().trim()
+    if (field.publishing && address.isNotEmpty() && !WEB_ADDRESS.containsMatchIn(address)) {
+        field.reject("발행하려면 http, https, mailto 주소여야 합니다")
+    }
 }

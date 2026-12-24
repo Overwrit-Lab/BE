@@ -5,6 +5,11 @@ class PostContent private constructor(
     val schemaVersion: Int,
     val blocks: List<*>,
 ) {
+    fun requirePublishable() {
+        if (blocks.isEmpty()) throw InvalidPostException("blocks", "발행하려면 본문이 있어야 합니다")
+        validateBlocks(JsonField(blocks, "blocks", publishing = true))
+    }
+
     companion object {
         const val SCHEMA_VERSION = 1
         const val MAX_BYTES = 1024 * 1024

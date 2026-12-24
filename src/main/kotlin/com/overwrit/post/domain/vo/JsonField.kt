@@ -1,11 +1,15 @@
 package com.overwrit.post.domain.vo
 
+import com.overwrit.global.isStorable
+
 internal typealias Rule = (JsonField) -> Unit
 
 /** JSON 값과 그 위치. 규칙에 맞지 않으면 위치를 담은 예외를 던진다. */
 internal class JsonField(
     private val value: Any?,
     private val path: String,
+    /** 발행할 때는 초안보다 엄격하게 검사한다. */
+    val publishing: Boolean = false,
 ) {
     fun reject(reason: String): Nothing = throw InvalidPostException(path, reason)
 
@@ -37,7 +41,7 @@ internal class JsonField(
 
     fun each(rule: Rule) {
         val items = value as? List<*> ?: reject("배열이어야 합니다")
-        items.forEachIndexed { index, item -> rule(JsonField(item, "$path[$index]")) }
+        items.forEachIndexed { index, item -> rule(JsonField(item, "$path[$index]", publishing)) }
     }
 
     /** type 속성의 문자열을 읽는다. */
@@ -52,7 +56,7 @@ internal class JsonField(
         required.keys.firstOrNull { it !in properties }?.let { reject("$it 속성이 없습니다") }
         properties.forEach { (name, value) ->
             val rule = required[name] ?: optional[name] ?: reject("허용하지 않은 속성이 있습니다${describe(name)}")
-            rule(JsonField(value, "$path.$name"))
+            rule(JsonField(value, "$path.$name", publishing))
         }
     }
 

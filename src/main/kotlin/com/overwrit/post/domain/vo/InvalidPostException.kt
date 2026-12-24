@@ -1,6 +1,6 @@
 package com.overwrit.post.domain.vo
 
-import com.overwrit.shared.DomainException
+import com.overwrit.global.DomainException
 
 /** 글 내용은 메시지에 넣지 않는다. 로그에 초안이 남지 않게 한다. */
 class InvalidPostException(
