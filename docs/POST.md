@@ -140,7 +140,6 @@ CREATE INDEX ix_posts_deleted_at ON posts (deleted_at) WHERE deleted_at IS NOT N
 - 태그는 대소문자를 구분한다. `Kotlin` 과 `kotlin` 은 다른 태그다.
 - 공개 API에는 글 ID를 넣지 않는다. ID에 초안을 만든 시각이 들어 있어 글을 쓴 기간이 드러난다.
 - 블로그를 만들면 공개 조회의 `/members/{memberId}` 를 `/blogs/{address}` 로 바꾸고, 발행할 때 블로그가 있는지 확인한다([회원과 블로그 설계](MEMBER.md)). 배포하기 전에 바꾸므로 호환성 문제는 없다.
-- 로그인을 만들기 전에는 환경 변수 `FIXED_MEMBER_ID` 의 회원으로 모든 요청을 처리한다. 값이 없으면 앱이 뜨지 않는다. 이 상태로 배포하지 않는다.
 
 ## 6. 만드는 순서
 

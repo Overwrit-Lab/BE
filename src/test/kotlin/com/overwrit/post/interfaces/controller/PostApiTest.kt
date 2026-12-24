@@ -1,6 +1,6 @@
 package com.overwrit.post.interfaces.controller
 
-import com.overwrit.global.CurrentMember
+import com.overwrit.LoggedInRequests
 import com.overwrit.post.application.dto.CreatePostRequest
 import com.overwrit.post.application.usecase.CreatePostUseCase
 import com.overwrit.post.domain.vo.PostKind
@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.assertj.MockMvcTester
 import org.springframework.test.web.servlet.assertj.MvcTestResult
@@ -20,11 +21,11 @@ import java.util.concurrent.Executors
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(LoggedInRequests::class)
 class PostApiTest(
     @Autowired private val mvc: MockMvcTester,
     @Autowired private val json: JsonMapper,
     @Autowired private val createPost: CreatePostUseCase,
-    @Autowired private val currentMember: CurrentMember,
 ) {
     private val editorContent = javaClass.getResource("/post/editor-content.json")!!.readText()
 
@@ -191,7 +192,7 @@ class PostApiTest(
 
     private fun read(
         slug: String,
-        memberId: UUID = currentMember.id,
+        memberId: UUID = LoggedInRequests.MEMBER_ID,
     ): MvcTestResult = mvc.get().uri("/api/v1/members/{memberId}/posts/{slug}", memberId, slug).exchange()
 
     private fun put(
