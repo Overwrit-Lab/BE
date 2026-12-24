@@ -1,5 +1,7 @@
 package com.overwrit.post.domain.entity
 
+import com.overwrit.global.DomainException
+import com.overwrit.global.MemberId
 import com.overwrit.post.domain.vo.PostContent
 import com.overwrit.post.domain.vo.PostId
 import com.overwrit.post.domain.vo.PostKind
@@ -7,8 +9,6 @@ import com.overwrit.post.domain.vo.PostOrigin
 import com.overwrit.post.domain.vo.PostStatus
 import com.overwrit.post.domain.vo.Tags
 import com.overwrit.post.domain.vo.Title
-import com.overwrit.shared.DomainException
-import com.overwrit.shared.MemberId
 import java.time.Instant
 
 class Post(

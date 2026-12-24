@@ -1,5 +1,7 @@
 package com.overwrit.post.domain.vo
 
+import com.overwrit.global.isStorable
+
 internal typealias Rule = (JsonField) -> Unit
 
 /** JSON 값과 그 위치. 규칙에 맞지 않으면 위치를 담은 예외를 던진다. */

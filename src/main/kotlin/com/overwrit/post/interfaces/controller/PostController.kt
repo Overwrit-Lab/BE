@@ -1,5 +1,6 @@
 package com.overwrit.post.interfaces.controller
 
+import com.overwrit.global.CurrentMember
 import com.overwrit.post.application.dto.CreatePostRequest
 import com.overwrit.post.application.dto.PostResponse
 import com.overwrit.post.application.dto.SavePostRequest
@@ -7,7 +8,6 @@ import com.overwrit.post.application.dto.SavePostResponse
 import com.overwrit.post.application.usecase.CreatePostUseCase
 import com.overwrit.post.application.usecase.OpenPostUseCase
 import com.overwrit.post.application.usecase.SavePostUseCase
-import com.overwrit.shared.CurrentMember
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable

@@ -1,5 +1,8 @@
 package com.overwrit.post.domain.vo
 
+import com.overwrit.global.isStorable
+import com.overwrit.global.lengthOf
+
 /** 초안은 제목이 비어 있어도 된다. */
 @JvmInline
 value class Title(

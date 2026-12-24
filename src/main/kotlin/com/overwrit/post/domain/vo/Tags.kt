@@ -1,5 +1,8 @@
 package com.overwrit.post.domain.vo
 
+import com.overwrit.global.isStorable
+import com.overwrit.global.lengthOf
+
 @JvmInline
 value class Tags(
     val values: List<String>,

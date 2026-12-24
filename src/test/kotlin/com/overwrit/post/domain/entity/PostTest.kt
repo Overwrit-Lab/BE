@@ -1,12 +1,12 @@
 package com.overwrit.post.domain.entity
 
+import com.overwrit.global.MemberId
 import com.overwrit.post.domain.vo.AiUsage
 import com.overwrit.post.domain.vo.PostContent
 import com.overwrit.post.domain.vo.PostKind
 import com.overwrit.post.domain.vo.PostOrigin
 import com.overwrit.post.domain.vo.Tags
 import com.overwrit.post.domain.vo.Title
-import com.overwrit.shared.MemberId
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test

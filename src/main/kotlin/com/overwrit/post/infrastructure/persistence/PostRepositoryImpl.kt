@@ -1,5 +1,6 @@
 package com.overwrit.post.infrastructure.persistence
 
+import com.overwrit.global.MemberId
 import com.overwrit.post.domain.entity.Post
 import com.overwrit.post.domain.entity.PostDraft
 import com.overwrit.post.domain.entity.PostVersionConflictException
@@ -8,7 +9,6 @@ import com.overwrit.post.domain.vo.PostContent
 import com.overwrit.post.domain.vo.PostId
 import com.overwrit.post.domain.vo.Tags
 import com.overwrit.post.domain.vo.Title
-import com.overwrit.shared.MemberId
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.repository.findByIdOrNull

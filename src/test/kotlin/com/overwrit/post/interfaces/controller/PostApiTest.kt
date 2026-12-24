@@ -76,6 +76,8 @@ class PostApiTest(
         val withoutAiUsage =
             """{"version":0,"kind":"DEV","title":"","content":{"schemaVersion":1,"blocks":[]},"tags":[]}"""
         assertError(put(id, withoutAiUsage), 400, "INVALID_REQUEST")
+        assertError(mvc.get().uri("/api/v1/nothing").exchange(), 404, "NOT_FOUND")
+        assertError(mvc.delete().uri("/api/v1/posts").exchange(), 405, "METHOD_NOT_ALLOWED")
     }
 
     private fun createDraft(): UUID {
