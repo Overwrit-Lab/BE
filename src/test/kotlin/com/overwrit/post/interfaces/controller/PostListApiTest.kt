@@ -1,6 +1,6 @@
 package com.overwrit.post.interfaces.controller
 
-import com.overwrit.global.CurrentMember
+import com.overwrit.LoggedInRequests
 import com.overwrit.post.application.dto.CreatePostRequest
 import com.overwrit.post.application.dto.PostContentDto
 import com.overwrit.post.application.dto.PublishPostRequest
@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.assertj.MockMvcTester
 import org.springframework.test.web.servlet.assertj.MvcTestResult
@@ -25,6 +26,7 @@ import java.util.UUID
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(LoggedInRequests::class)
 class PostListApiTest(
     @Autowired private val mvc: MockMvcTester,
     @Autowired private val json: JsonMapper,
@@ -32,7 +34,6 @@ class PostListApiTest(
     @Autowired private val savePost: SavePostUseCase,
     @Autowired private val publishPost: PublishPostUseCase,
     @Autowired private val unpublishPost: UnpublishPostUseCase,
-    @Autowired private val currentMember: CurrentMember,
     @Autowired private val jdbc: JdbcTemplate,
 ) {
     private val author = UUID.randomUUID()
@@ -86,7 +87,7 @@ class PostListApiTest(
 
     @Test
     fun `내 글 목록에는 초안과 비공개 글까지 최근에 고친 순으로 나오고 남의 글은 없다`() {
-        val me = currentMember.id
+        val me = LoggedInRequests.MEMBER_ID
         val unpublished = publish("내린-글-${UUID.randomUUID()}", memberId = me).first
         unpublishPost.execute(me, unpublished)
         val drafts = List(PAGE_SIZE) { createPost.execute(me, CreatePostRequest(PostKind.DEV)).id }

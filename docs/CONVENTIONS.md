@@ -104,6 +104,7 @@ gh pr create --title "[FEAT] 글 발행" --body-file pr.md --base dev --assignee
 | DB | PostgreSQL 18 | 이미지 태그를 고정한다. `latest` 금지 |
 | DB 접근 | Spring Data JPA | `infrastructure` 에서만 쓴다 |
 | 마이그레이션 | Flyway | |
+| 로그인 | Spring Security OAuth2 Client, Spring Session JDBC | GitHub, Google. [회원과 블로그 설계](MEMBER.md) |
 | API 문서 | springdoc-openapi | FE 타입의 원본 |
 | 테스트 | JUnit, AssertJ, ArchUnit | |
 | 린트 | ktlint | |

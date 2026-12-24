@@ -7,6 +7,9 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.AuthenticationException
+import org.springframework.security.web.csrf.CsrfException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
@@ -27,6 +30,19 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             }
         return problem(status, exception.code, exception.message)
     }
+
+    /** 보안 필터가 거부한 요청도 여기로 온다. */
+    @ExceptionHandler
+    fun handleUnauthenticated(exception: AuthenticationException): ProblemDetail =
+        problem(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "로그인이 필요합니다")
+
+    @ExceptionHandler
+    fun handleDenied(exception: AccessDeniedException): ProblemDetail =
+        if (exception is CsrfException) {
+            problem(HttpStatus.FORBIDDEN, "CSRF_INVALID", "보안 토큰이 없거나 맞지 않습니다")
+        } else {
+            problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다")
+        }
 
     @ExceptionHandler
     fun handleUnexpected(exception: Exception): ProblemDetail {

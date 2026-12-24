@@ -41,13 +41,14 @@ sequenceDiagram
 - GitHub 아이디(`login`)와 이메일로 구분하지 않는다. 둘 다 바뀔 수 있고, 버린 GitHub 아이디는 다른 사람이 가져갈 수 있다. ([GitHub](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/best-practices-for-creating-an-oauth-app), [Google](https://developers.google.com/identity/openid-connect/openid-connect))
 - **이메일이 같아도 두 로그인을 자동으로 합치지 않는다.** GitHub로 가입한 사람이 Google로 로그인하면 새 회원이 된다. 로그인한 상태에서 다른 로그인 수단을 연결하는 기능은 나중에 만들며, 테이블은 이미 그 모양이다.
 - 권한은 최소로 요청한다. GitHub는 scope 없이, Google은 `openid profile` 만 쓴다. Spring의 GitHub 기본 설정은 `read:user` 를 요청하므로 쓰지 않고 직접 등록한다.
-- 서비스가 준 토큰은 사용자 정보를 읽는 데만 쓰고 버린다. Spring은 기본으로 메모리에 보관하므로, 아무것도 보관하지 않는 구현으로 바꾼다.
+- 서비스가 준 토큰은 사용자 정보를 읽는 데만 쓰고 버린다. Spring은 기본으로 메모리에 보관하므로, 아무것도 보관하지 않는 구현으로 바꿨다.
+- 인가 코드는 PKCE로 보호한다. 토큰과 GitHub 프로필 요청은 연결 3초, 응답 5초가 지나면 실패로 본다.
 
 ### 2.2 세션
 
-- Spring Session JDBC를 쓴다. **세션에는 회원 ID만 담는다.** Spring은 기본으로 서비스가 준 프로필 전체를 담으므로, 로그인에 성공하면 회원 ID만 있는 인증 정보로 바꿔 저장한다. 세션의 주인 이름(`principal_name`)도 회원 ID로 두어, 탈퇴할 때 그 회원의 세션을 모두 찾을 수 있게 한다.
+- Spring Session JDBC를 쓴다. **세션에는 회원 ID만 담는다.** Spring은 기본으로 서비스가 준 프로필 전체를 담으므로, 회원 ID 문자열만 저장하는 `MemberSessionRepository` 로 바꿨다. 이 값은 세션의 주인 이름(`principal_name`)이기도 해서, 탈퇴할 때 그 회원의 세션을 모두 찾을 수 있다.
 - 로그인하면 세션 ID를 새로 만든다.
-- 세션의 기본 수명은 30분이고(로그인 도중 상태), 로그인에 성공하면 마지막 요청부터 30일로 늘린다. 언제 끝나는지는 서버가 정한다. 쿠키 수명은 그보다 길게 두어, 계속 쓰는 사람이 30일 만에 로그아웃되지 않게 한다.
+- 세션의 기본 수명은 30분이고(로그인 도중 상태), 로그인에 성공하면 마지막 요청부터 30일로 늘린다. 언제 끝나는지는 서버가 정한다. 쿠키 수명은 그보다 긴 400일로 두어, 계속 쓰는 사람이 30일 만에 로그아웃되지 않게 한다.
 - 공개 글을 읽거나 401로 거부된 요청은 세션을 만들지 않는다.
 - 세션 쿠키는 `HttpOnly`, `Secure`, `SameSite=Lax` 로 둔다. BE는 FE 서버 뒤에 있어 HTTPS인지 스스로 알 수 없으므로 `Secure` 를 직접 지정한다. 로컬에서만 환경 변수로 끈다.
 - 내용을 바꾸는 요청은 CSRF 토큰을 확인한다. Spring Security의 `csrf.spa()` 를 쓴다. FE는 쿠키 `XSRF-TOKEN` 의 값을 헤더 `X-XSRF-TOKEN` 으로 보낸다. 이 쿠키는 FE가 읽어야 하므로 `HttpOnly` 가 아니고, `Secure` 는 세션 쿠키와 같다. 로그인하거나 로그아웃하면 토큰이 바뀐다.
@@ -94,31 +95,11 @@ TDD로 만들 대상이다.
 
 ## 4. 테이블
 
-아래 초안은 PostgreSQL 18.7에서 확인했다. 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
+원본은 마이그레이션 파일이다: [`members`, `member_identities`](../src/main/resources/db/migration/V202612241500__create_members.sql), [세션](../src/main/resources/db/migration/V202612241510__create_sessions.sql).
+
+아래는 블로그를 만들 때 추가할 테이블이고, PostgreSQL 18.7에서 확인했다. 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
 
 ```sql
-CREATE TABLE members (
-    id         uuid        NOT NULL,
-    name       text        NOT NULL,
-    created_at timestamptz NOT NULL,
-    updated_at timestamptz NOT NULL,
-    CONSTRAINT pk_members PRIMARY KEY (id),
-    CONSTRAINT ck_members_name CHECK (char_length(name) BETWEEN 1 AND 30)
-);
-
-CREATE TABLE member_identities (
-    id               uuid        NOT NULL,
-    member_id        uuid        NOT NULL,
-    provider         text        NOT NULL,
-    provider_user_id text        NOT NULL,
-    created_at       timestamptz NOT NULL,
-    CONSTRAINT pk_member_identities PRIMARY KEY (id),
-    CONSTRAINT fk_member_identities_members FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE CASCADE,
-    CONSTRAINT uq_member_identities_provider_provider_user_id UNIQUE (provider, provider_user_id),
-    CONSTRAINT uq_member_identities_member_id_provider UNIQUE (member_id, provider),
-    CONSTRAINT ck_member_identities_provider CHECK (provider IN ('GITHUB', 'GOOGLE'))
-);
-
 CREATE TABLE blogs (
     id          uuid        NOT NULL,
     member_id   uuid        NOT NULL,
@@ -138,6 +119,7 @@ CREATE TABLE blogs (
 );
 ```
 
+- 첫 로그인이 겹치면 `uq_member_identities_provider_provider_user_id` 가 하나만 통과시키고, 나머지는 먼저 가입한 회원으로 로그인한다.
 - `blogs.member_id` 에는 외래 키를 걸지 않는다. 다른 도메인이다.
 - 소개를 쓰지 않으면 `NULL` 이 아니라 빈 문자열이다.
 - 세션 테이블(`spring_session`, `spring_session_attributes`)은 Spring Session이 정한 이름과 모양을 그대로 쓴다. 만드는 일은 다른 테이블처럼 Flyway가 한다.
@@ -160,7 +142,8 @@ CREATE TABLE blogs (
 | `GET /api/v1/blogs/{address}/posts/{slug}` | 공개 글 읽기 | 누구나 |
 | `GET /api/v1/blogs/{address}/tags` | 태그와 태그별 공개 글 수 | 누구나 |
 
-- 아래 세 개는 지금의 `/api/v1/members/{memberId}/...` 를 대신한다. FE가 아직 쓰지 않으므로 옛 경로는 바로 지운다.
+- 로그인 시작, 콜백, 로그아웃은 보안 필터가 처리하므로 OpenAPI에 나오지 않는다. 로그아웃은 로그인하지 않았어도 204로 답한다.
+- 표의 마지막 세 개는 지금의 `/api/v1/members/{memberId}/...` 를 대신한다. FE가 아직 쓰지 않으므로 옛 경로는 바로 지운다.
 - FE의 블로그 화면 주소는 `/@{address}` 다.
 - 도메인끼리는 `post` → `blog` → `member` 방향으로만 상대의 유스케이스를 부른다.
 
@@ -168,7 +151,7 @@ CREATE TABLE blogs (
 
 작은 PR로 나눈다.
 
-1. 로그인, 로그아웃, 내 정보 조회와 이름 고치기. `FIXED_MEMBER_ID` 를 없앤다
+1. 로그인, 로그아웃, 내 정보 조회와 이름 고치기
 2. 블로그 만들기와 고치기, 발행할 때 블로그 확인
 3. 공개 조회 경로를 블로그 주소로 바꾸기
 

@@ -9,7 +9,13 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      FIXED_MEMBER_ID: ${FIXED_MEMBER_ID}
+      WEB_ORIGIN: http://web.test
+      COOKIE_SECURE: "false"
+      # 테스트는 가짜 로그인 서버를 쓴다. 실제 키를 넣지 않는다.
+      GITHUB_CLIENT_ID: test
+      GITHUB_CLIENT_SECRET: test
+      GOOGLE_CLIENT_ID: test
+      GOOGLE_CLIENT_SECRET: test
     depends_on:
       postgres:
         condition: service_healthy
