@@ -102,7 +102,7 @@ data class PublicPostResponse(
 )
 
 fun SavePostRequest.toDraft() =
-    PostDraft(kind, Title(title), PostContent.of(content.schemaVersion, content.blocks), Tags(tags), aiUsage)
+    PostDraft(kind, Title(title), PostContent.of(content.schemaVersion, content.blocks), Tags.of(tags), aiUsage)
 
 fun Post.toResponse(publication: PostPublication? = null) =
     PostResponse(

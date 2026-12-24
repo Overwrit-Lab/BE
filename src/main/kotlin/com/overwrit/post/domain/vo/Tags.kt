@@ -2,6 +2,7 @@ package com.overwrit.post.domain.vo
 
 import com.overwrit.global.isStorable
 import com.overwrit.global.lengthOf
+import java.text.Normalizer
 
 @JvmInline
 value class Tags(
@@ -15,8 +16,11 @@ value class Tags(
         }
     }
 
-    private companion object {
-        const val MAX_COUNT = 10
-        const val MAX_LENGTH = 30
+    companion object {
+        private const val MAX_COUNT = 10
+        private const val MAX_LENGTH = 30
+
+        /** 같아 보이는 태그가 목록에서 나뉘지 않게 앞뒤 공백을 지우고 NFC로 맞춘다. 대소문자는 필자가 쓴 대로 둔다. */
+        fun of(names: List<String>) = Tags(names.map { Normalizer.normalize(it.trim(), Normalizer.Form.NFC) })
     }
 }

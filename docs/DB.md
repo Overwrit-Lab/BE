@@ -22,7 +22,7 @@ PostgreSQL 18 기준이다. 마이그레이션 파일을 다루는 방법은 [�
 | 외래 키 | `fk_<테이블>_<대상 테이블>` | `fk_post_publications_posts` |
 | 유일 | `uq_<테이블>_<컬럼들>` | `uq_posts_author_id_slug` |
 | 검사 | `ck_<테이블>_<컬럼이나 규칙>` | `ck_posts_status` |
-| 인덱스 | `ix_<테이블>_<컬럼들>` | `ix_posts_author_id_edited_at` |
+| 인덱스 | `ix_<테이블>_<컬럼들>` | `ix_posts_author_id_edited_at_id` |
 
 ## 2. 타입
 

@@ -78,21 +78,18 @@ TDD로 만들 대상이다.
 |---|---|---|
 | 제목, 주소 | 200자 | 도메인, DB |
 | 요약 | 300자 | 도메인, DB |
-| 태그 | 10개, 하나에 1~30자. 겹치거나 공백뿐인 태그는 거부 | 도메인 |
+| 태그 | 10개, 하나에 1~30자. 겹치거나 공백뿐인 태그는 거부. 앞뒤 공백을 지우고 NFC로 맞춘다 | 도메인 |
 | 본문 | JSON 1MB, 블록 중첩 50단계 | 도메인 |
 
 숫자는 시작값이다. 써 보고 바꾼다. 제목과 태그의 제한을 줄이면 이미 저장된 글을 열지 못할 수 있으므로, 기존 글을 먼저 확인한다.
 
 ## 4. 테이블
 
-원본은 마이그레이션 파일이다: [`posts`](../src/main/resources/db/migration/V202612231500__create_posts.sql), [`post_publications`](../src/main/resources/db/migration/V202612240900__create_post_publications.sql).
+원본은 마이그레이션 파일이다: [`posts`](../src/main/resources/db/migration/V202612231500__create_posts.sql), [`post_publications`](../src/main/resources/db/migration/V202612240900__create_post_publications.sql), [목록 인덱스](../src/main/resources/db/migration/V202612241130__add_post_list_indexes.sql).
 
-아래는 아직 만들지 않은 인덱스이고, PostgreSQL 18.7에서 조회 계획을 확인했다. 쓰는 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
+아래는 휴지통을 만들 때 추가할 인덱스이고, PostgreSQL 18.7에서 조회 계획을 확인했다. 쓰는 기능을 만들 때 마이그레이션으로 옮기고 여기서 지운다.
 
 ```sql
-CREATE INDEX ix_posts_author_id_edited_at ON posts (author_id, edited_at DESC);
-CREATE INDEX ix_posts_author_id_first_published_at ON posts (author_id, first_published_at DESC)
-    WHERE status = 'PUBLISHED';
 CREATE INDEX ix_posts_deleted_at ON posts (deleted_at) WHERE deleted_at IS NOT NULL;
 ```
 
@@ -112,8 +109,8 @@ CREATE INDEX ix_posts_deleted_at ON posts (deleted_at) WHERE deleted_at IS NOT N
 
 | 조회 | 인덱스 |
 |---|---|
-| 내 글 목록, 최근에 고친 순 | `ix_posts_author_id_edited_at` |
-| 블로그의 공개 글 목록, 최신순. 태그로 거르기 포함 | `ix_posts_author_id_first_published_at` |
+| 내 글 목록, 최근에 고친 순 | `ix_posts_author_id_edited_at_id` |
+| 블로그의 공개 글 목록, 최신순. 태그로 거르기 포함 | `ix_posts_author_id_first_published_at_slug` |
 | 공개 글 하나 | `uq_posts_author_id_slug` |
 | 완전히 지울 글 찾기 | `ix_posts_deleted_at` |
 
@@ -133,10 +130,15 @@ CREATE INDEX ix_posts_deleted_at ON posts (deleted_at) WHERE deleted_at IS NOT N
 | `GET /api/v1/members/me/posts` | 내 글 목록 | 회원 |
 | `GET /api/v1/members/{memberId}/posts` | 공개 글 목록 | 누구나 |
 | `GET /api/v1/members/{memberId}/posts/{slug}` | 공개 글 읽기 | 누구나 |
+| `GET /api/v1/members/{memberId}/tags` | 태그와 태그별 공개 글 수 | 누구나 |
 
 - 발행도 저장처럼 `version` 을 받는다. 필자가 보고 있던 내용과 다른 편집본이 발행되지 않게 하기 위해서다. 발행과 비공개 전환은 `version` 을 올리므로, FE는 응답의 값을 다음 저장에 쓴다.
 - 발행할 때 생기는 오류: 빠지거나 잘못된 내용은 `POST_INVALID`, 이미 쓴 주소는 `POST_SLUG_TAKEN`.
 - 비공개로 돌릴 때 생기는 오류: 공개 중이 아니면 `POST_NOT_PUBLISHED`, 같은 순간에 저장이 겹치면 `POST_VERSION_CONFLICT`. 뒤의 경우 글이 아직 공개 중이므로 FE가 다시 요청한다.
+- 글 목록은 한 쪽에 20개다. 응답의 `nextCursor` 를 다음 요청의 `cursor` 로 그대로 보내고, `null` 이면 마지막 쪽이다. 쪽 번호를 쓰지 않는 이유는 읽는 동안 글이 늘거나 줄어도 빠지거나 겹치지 않게 하기 위해서다. 다만 내 글 목록은 읽는 동안 고친 글이 맨 앞으로 옮겨 간다.
+- 공개 글 목록은 첫 발행 최신순이다. 다시 발행해도 순서가 바뀌지 않는다. `tag` 를 보내면 그 태그가 붙은 글만 나온다.
+- 태그는 대소문자를 구분한다. `Kotlin` 과 `kotlin` 은 다른 태그다.
+- 공개 API에는 글 ID를 넣지 않는다. ID에 초안을 만든 시각이 들어 있어 글을 쓴 기간이 드러난다.
 - 블로그 주소(`@아이디`)가 생기면 공개 조회의 `{memberId}` 를 블로그 주소로 바꾼다. 배포하기 전에 바꾸므로 호환성 문제는 없다.
 - 로그인을 만들기 전에는 환경 변수 `FIXED_MEMBER_ID` 의 회원으로 모든 요청을 처리한다. 값이 없으면 앱이 뜨지 않는다. 이 상태로 배포하지 않는다.
 
